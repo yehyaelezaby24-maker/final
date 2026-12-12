@@ -302,7 +302,7 @@ a.xref{max-width:100%;white-space:normal;overflow-wrap:anywhere;vertical-align:m
 #L-ck .ck-x{margin:8px 0 0;font-size:14px;background:var(--warn-soft);color:var(--ink);border-radius:8px;padding:6px 10px;line-height:1.8}
 #L-ck .ck-sec{margin:16px 0 4px;font-size:14px;font-weight:700;color:var(--accent);direction:ltr;text-align:left}
 #L-ck .ck-bar{height:6px;border-radius:999px;background:var(--rule);overflow:hidden;margin:6px 0 10px}
-#L-ck .ck-bar i{display:block;height:100%;background:var(--accent);transition:width .2s}
+#L-ck .ck-bar i{display:block;height:100%;background:var(--accent)}
 #L-ck .ck-hide{border:1px dashed var(--rule);border-radius:10px;padding:16px;text-align:center;color:var(--ink-faint);font-size:14.5px;margin-top:8px}
 #L-ck .ck-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 #L-ck .ck-btns .btn{min-height:42px;flex:1 1 auto}
@@ -320,7 +320,7 @@ a.xref{max-width:100%;white-space:normal;overflow-wrap:anywhere;vertical-align:m
 #L-ck .ck-oi{display:flex;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:8px 8px;margin:6px 0;direction:ltr;user-select:none;-webkit-user-select:none;cursor:pointer}
 #L-ck .ck-oi .ck-t{font-size:14.5px}
 #L-ck .ck-oi.sel{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 2px var(--accent) inset}
-#L-ck .ck-oi.drag{opacity:.85;box-shadow:0 6px 18px rgba(0,0,0,.18);border-color:var(--accent)}
+#L-ck .ck-oi.drag{position:relative;z-index:3;opacity:.92;box-shadow:0 6px 18px rgba(0,0,0,.18);border-color:var(--accent)}
 #L-ck .ck-oi.ok{border-color:var(--good);background:var(--good-soft)}
 #L-ck .ck-oi.no{border-color:var(--bad);background:var(--bad-soft)}
 #L-ck .ck-hd{flex:0 0 auto;width:34px;height:40px;display:inline-flex;align-items:center;justify-content:center;color:var(--ink-faint);font-size:20px;touch-action:none;cursor:grab;border-radius:8px;background:var(--surface-2)}
@@ -334,6 +334,11 @@ a.xref{max-width:100%;white-space:normal;overflow-wrap:anywhere;vertical-align:m
 #L-ck .ck-ex input{flex:0 0 auto;width:24px;height:24px;margin:2px 0 0;accent-color:var(--good)}
 #L-ck .ck-ex.on{border-color:var(--good);background:var(--good-soft)}
 #L-ck .ck-score{position:sticky;bottom:0;background:var(--surface);border:1px solid var(--accent);border-radius:12px;padding:10px 14px;margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;box-shadow:0 -2px 10px rgba(0,0,0,.08);z-index:4}
+#L-ck button,#L-ck .ck-oi,#L-ck .ck-ex,#L-ck a.xref{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#L-ck .btn,#L-ck .ck-mode,#L-ck .ck-card,#L-ck .ck-chunks button,#L-ck .ck-ar button,#L-ck .ck-oi,#L-ck .ck-ex{transition:transform 80ms ease-out,opacity 80ms ease-out}
+#L-ck .btn:active,#L-ck .ck-mode:active,#L-ck .ck-card:active,#L-ck .ck-chunks button:active,#L-ck .ck-ar button:active{transform:scale(.96);opacity:.8}
+#L-ck .ck-oi:active:not(.drag),#L-ck .ck-ex:active{transform:scale(.985)}
+#L-ck .ck-oi.drag{transition:none}
 #L-ck .ck-tip{font-size:13.5px;color:var(--ink-faint);margin:4px 0}
 @media (max-width:640px){
  #L-ck .ck-list{grid-template-columns:1fr}
@@ -697,16 +702,23 @@ function ordDraw(){var k=O.k,cs=chunks(k),h='';
  if(O.checked){var sorted=O.cur.slice().sort(function(a,b){return a-b}),ok=O.cur.filter(function(v,p){return v===sorted[p]}).length;h+='<div class="ck-res"><div class="ck-big">'+ok+' / '+O.cur.length+'</div><div>'+(ok===O.cur.length?'الترتيب كله صح ✓':'الأخضر في مكانه، والأحمر جنبه رقمه الصح.')+'</div></div>'}
  h+='<div class="ck-btns"><button type="button" class="btn primary" data-ord="check">صحح الترتيب</button><button type="button" class="btn" data-ord="solve">اعرض الترتيب الصح</button><button type="button" class="btn ghost" data-ord="again">لخبطها تاني</button></div>';
  O.b.innerHTML=h}
-function ordMove(from,to){if(to<0||to>=O.cur.length||from===to)return;var v=O.cur.splice(from,1)[0];O.cur.splice(to,0,v);O.checked=false;O.sel=null;ordDraw()}
+function ordSync(){var ol=document.getElementById('ck-ord');if(!ol)return;[].slice.call(ol.children).forEach(function(li,p){li.dataset.pos=p})}
+function ordClear(){if(!O.checked)return;O.checked=false;SEC.querySelectorAll('.ck-oi').forEach(function(li){li.classList.remove('ok','no');var c=li.querySelectorAll('.ck-cn');c.forEach(function(x){x.remove()})});var r=O.b.querySelector('.ck-res');if(r)r.remove()}
+function ordSel(p){var ol=document.getElementById('ck-ord');O.sel=p;[].slice.call(ol.children).forEach(function(li,i){li.classList.toggle('sel',i===p)})}
+function ordMove(from,to,nodom){if(to<0||to>=O.cur.length||from===to)return;var v=O.cur.splice(from,1)[0];O.cur.splice(to,0,v);ordClear();
+ var ol=document.getElementById('ck-ord'),items=[].slice.call(ol.children),li=items[from];
+ if(!nodom){if(to>from)ol.insertBefore(li,items[to].nextSibling);else ol.insertBefore(li,items[to])}
+ ordSync();ordSel(null);li.classList.add('sel');setTimeout(function(){li.classList.remove('sel')},350);
+ var r=li.getBoundingClientRect();if(r.top<120||r.bottom>window.innerHeight-10)try{li.scrollIntoView({block:'nearest',behavior:'instant'})}catch(_){}}
 /* exam */
 var X=null;
 function exam(k,b){X={k:k,b:b,on:{}};examDraw()}
 function examDraw(){var k=X.k,hasM=k.steps.some(function(s){return s.m}),h='<div class="ck-tip">الموبايل مع صاحبك: يعلّم على كل خطوة اتعملت واتقالت صح.</div>';
  k.steps.forEach(function(s,i){h+=secHead(k,i)+'<label class="ck-ex'+(X.on[i]?' on':'')+'"><input type="checkbox" data-exi="'+i+'"'+(X.on[i]?' checked':'')+'><div style="flex:1;min-width:0">'+stepHTML(s)+'</div></label>'});
- var c=Object.keys(X.on).length,n=k.steps.length,sc='';
- if(hasM){var got=0,tot=0;k.steps.forEach(function(s,i){var v=mk(s.m);tot+=v;if(X.on[i])got+=v});sc=' · الدرجة '+(Math.round(got*100)/100)+' من '+(Math.round(tot*100)/100)}
- h+='<div class="ck-score"><b>'+c+' / '+n+' خطوة'+sc+'</b><span style="display:flex;gap:6px"><button type="button" class="btn small" data-exall="1">علّم الكل</button><button type="button" class="btn small ghost" data-exreset="1">امسح</button></span></div>';
- var y=window.scrollY;X.b.innerHTML=h;window.scrollTo(0,y)}
+ h+='<div class="ck-score"><b id="ck-sc">'+scoreText()+'</b><span style="display:flex;gap:6px"><button type="button" class="btn small" data-exall="1">علّم الكل</button><button type="button" class="btn small ghost" data-exreset="1">امسح</button></span></div>';
+ X.b.innerHTML=h}
+function scoreText(){var k=X.k,c=Object.keys(X.on).length,n=k.steps.length,sc='';if(k.steps.some(function(s){return s.m})){var got=0,tot=0;k.steps.forEach(function(s,i){var v=mk(s.m);tot+=v;if(X.on[i])got+=v});sc=' · الدرجة '+(Math.round(got*100)/100)+' من '+(Math.round(tot*100)/100)}return c+' / '+n+' خطوة'+sc}
+function examScore(){var b=document.getElementById('ck-sc');if(b)b.textContent=scoreText()}
 /* events */
 SEC.addEventListener('click',function(e){var t;
  if(t=e.target.closest('[data-ck]')){st.mode='study';skill(t.dataset.ck);scrollTop();return}
@@ -721,22 +733,28 @@ SEC.addEventListener('click',function(e){var t;
  if(t=e.target.closest('[data-ordc]')){var c=t.dataset.ordc;ordStart(O.k,O.b,c==='all'?'all':+c);return}
  if(t=e.target.closest('[data-ordm]')){var li=t.closest('.ck-oi'),p=+li.dataset.pos;ordMove(p,p+(+t.dataset.ordm));return}
  if(t=e.target.closest('[data-ord]')){var a2=t.dataset.ord;if(a2==='check'){O.checked=true;O.sel=null;ordDraw()}else if(a2==='solve'){O.cur.sort(function(a,b){return a-b});O.checked=true;ordDraw()}else{O.cur=shuffle(O.cur);O.checked=false;O.sel=null;ordDraw()}return}
- if(t=e.target.closest('.ck-oi')){if(e.target.closest('.ck-hd'))return;var p2=+t.dataset.pos;if(O.sel==null){O.sel=p2;ordDraw()}else if(O.sel===p2){O.sel=null;ordDraw()}else ordMove(O.sel,p2);return}
- if(e.target.closest('[data-exall]')){X.k.steps.forEach(function(s,i){X.on[i]=1});examDraw();return}
- if(e.target.closest('[data-exreset]')){X.on={};examDraw();return}
+ if(t=e.target.closest('.ck-oi')){if(e.target.closest('.ck-hd'))return;var p2=+t.dataset.pos;if(O.sel==null)ordSel(p2);else if(O.sel===p2)ordSel(null);else ordMove(O.sel,p2);return}
+ if(e.target.closest('[data-exall]')||e.target.closest('[data-exreset]')){var all=!!e.target.closest('[data-exall]');X.on={};SEC.querySelectorAll('[data-exi]').forEach(function(c){c.checked=all;c.closest('.ck-ex').classList.toggle('on',all);if(all)X.on[+c.dataset.exi]=1});examScore();return}
 });
-SEC.addEventListener('change',function(e){var t=e.target.closest('[data-exi]');if(!t)return;var i=+t.dataset.exi;if(t.checked)X.on[i]=1;else delete X.on[i];examDraw()});
+SEC.addEventListener('change',function(e){var t=e.target.closest('[data-exi]');if(!t)return;var i=+t.dataset.exi;if(t.checked)X.on[i]=1;else delete X.on[i];t.closest('.ck-ex').classList.toggle('on',t.checked);examScore()});
 /* pointer drag on the handle */
 var D=null;
-SEC.addEventListener('pointerdown',function(e){var hd=e.target.closest('.ck-hd');if(!hd)return;var li=hd.closest('.ck-oi');e.preventDefault();
+SEC.addEventListener('pointerdown',function(e){var hd=e.target.closest('.ck-hd');if(!hd)return;var li=hd.closest('.ck-oi');e.preventDefault();ordClear();ordSel(null);
  D={li:li,from:+li.dataset.pos,y0:e.clientY,id:e.pointerId};li.classList.add('drag');try{hd.setPointerCapture(e.pointerId)}catch(_){}});
 SEC.addEventListener('pointermove',function(e){if(!D||e.pointerId!==D.id)return;e.preventDefault();var ol=document.getElementById('ck-ord');if(!ol)return;
- D.li.style.transform='translateY('+(e.clientY-D.y0)+'px)';
- var items=[].slice.call(ol.children),to=D.from;items.forEach(function(it,i){if(it===D.li)return;var r=it.getBoundingClientRect(),mid=r.top+r.height/2;if(i>D.from&&e.clientY>mid)to=Math.max(to,i);if(i<D.from&&e.clientY<mid)to=Math.min(to,i)});D.to=to;
- if(e.clientY<60)window.scrollBy(0,-12);else if(e.clientY>window.innerHeight-60)window.scrollBy(0,12)});
-function endDrag(e){if(!D||e.pointerId!==D.id)return;var f=D.from,t=D.to==null?f:D.to;D.li.style.transform='';D.li.classList.remove('drag');D=null;if(t!==f)ordMove(f,t);else ordDraw()}
+ var li=D.li,items=[].slice.call(ol.children),cur=items.indexOf(li),y=e.clientY;
+ var prev=items[cur-1],next=items[cur+1],top0=li.getBoundingClientRect().top-(parseFloat(li.dataset.dy)||0),moved=false;
+ if(next){var rn=next.getBoundingClientRect();if(y>rn.top+rn.height/2){ol.insertBefore(li,next.nextSibling);moved=true}}
+ if(!moved&&prev){var rp=prev.getBoundingClientRect();if(y<rp.top+rp.height/2){ol.insertBefore(li,prev);moved=true}}
+ if(moved){li.style.transform='';var top1=li.getBoundingClientRect().top;D.y0+=top1-top0}
+ var dy=y-D.y0;li.dataset.dy=dy;li.style.transform='translateY('+dy+'px)';
+ if(y<70)scrollBy2(-14);else if(y>window.innerHeight-70)scrollBy2(14)});
+function scrollBy2(d){try{window.scrollBy({top:d,behavior:'instant'})}catch(_){window.scrollBy(0,d)}}
+function endDrag(e){if(!D||e.pointerId!==D.id)return;var li=D.li,f=D.from;li.style.transform='';li.removeAttribute('data-dy');li.classList.remove('drag');D=null;
+ var ol=document.getElementById('ck-ord'),t=[].slice.call(ol.children).indexOf(li);if(t!==f)ordMove(f,t,true);else ordSync()}
 SEC.addEventListener('pointerup',endDrag);SEC.addEventListener('pointercancel',endDrag);
-function scrollTop(){var y=SEC.getBoundingClientRect().top+window.scrollY-70;if(window.scrollY>y)window.scrollTo(0,Math.max(0,y))}
+function scrollTop(){var y=SEC.getBoundingClientRect().top+window.scrollY-70;if(window.scrollY>y)jump(Math.max(0,y))}
+function jump(y){try{window.scrollTo({top:y,left:0,behavior:'instant'})}catch(_){window.scrollTo(0,y)}}
 home();
 })();
 </script></section><section class="lecture" id="L-home" hidden><header class="top"><div class="eyebrow"><span>Maternity Nursing</span><span>·</span><span>كورس كامل</span></div><h1>كورس Maternity Nursing: فهرس المحاضرات</h1><p class="lead">الكورس فيه 15 محاضرة متقسمة 5 مجموعات: 609 سلايد بالشرح العربي، و1619 سؤال في الكويزات (عادي وصعب). دوس على أي محاضرة تفتحها، أو استخدم الأزرار اللي فوق. محاضرات مراحل الولادة التلاتة مربوطة ببعض بأزرار «مربوط بـ»، والباقي كل محاضرة لوحدها. ومحاضرات الـ Critical الخمسة في آخر الفهرس، وروابطها جوّه كل محاضرة بس.</p><div class="how"><div class="sum-label">إزاي تذاكر الكورس</div><ol><li>امشي بترتيب الفهرس: الفحص الأول، بعدين مراحل الولادة والـ Partograph، بعدين العجان وما بعد الولادة، بعدين تنظيم الأسرة، وفي الآخر مجموعة الـ Critical.</li><li>جوه كل محاضرة اقرا جزء جزء وحل كويز الجزء.</li><li>لما تخلّص، حل «📝 كويز عام» على كل المحاضرات، وارجع لـ «🔁 راجع دول» تراجع غلطاتك.</li></ol></div></header><main><section class="plain-sec"><h2 class="cidx-g">✅ العملي</h2><div class="cidx"><button type="button" class="cidx-c" data-goto="L-ck"><span class="cidx-n">الشيك ليستات</span><span class="cidx-t">Normal (14 ديسمبر) و Critical (15 ديسمبر)</span><span class="cidx-m">11 مهارة · مذاكرة، تسميع، ترتيب، وامتحن صاحبك</span></button></div></section><section class="plain-sec"><h2 class="cidx-g">🩺 الفحص</h2><div class="cidx"><button type="button" class="cidx-c" data-goto="L-phys"><span class="cidx-n">المحاضرة 1</span><span class="cidx-t">Physical examination</span><span class="cidx-m">4 أجزاء · 13 سلايد · 84 سؤال (منهم 40 صعب)</span></button><button type="button" class="cidx-c" data-goto="L-abd"><span class="cidx-n">المحاضرة 2</span><span class="cidx-t">Abdominal examination</span><span class="cidx-m">6 أجزاء · 56 سلايد · 130 سؤال (منهم 40 صعب)</span></button></div><h2 class="cidx-g">🤰 مراحل الولادة والمتابعة</h2><div class="cidx"><button type="button" class="cidx-c" data-goto="L-first"><span class="cidx-n">المحاضرة 3</span><span class="cidx-t">المرحلة الأولى</span><span class="cidx-m">6 أجزاء · 68 سلايد · 167 سؤال (منهم 40 صعب)</span></button><button type="button" class="cidx-c" data-goto="L-second"><span class="cidx-n">المحاضرة 4</span><span class="cidx-t">المرحلة التانية</span><span class="cidx-m">4 أجزاء · 39 سلايد · 114 سؤال (منهم 40 صعب)</span></button><button type="button" class="cidx-c" data-goto="L-third"><span class="cidx-n">المحاضرة 5</span><span class="cidx-t">المرحلة التالتة</span><span class="cidx-m">4 أجزاء · 34 سلايد · 115 سؤال (منهم 40 صعب)</span></button><button type="button" class="cidx-c" data-goto="L-pg"><span class="cidx-n">المحاضرة 6</span><span class="cidx-t">Partograph</span><span class="cidx-m">8 أجزاء · 57 سلايد · 122 سؤال (منهم 40 صعب)</span></button></div><h2 class="cidx-g">🧵 العجان وما بعد الولادة</h2><div class="cidx"><button type="button" class="cidx-c" data-goto="L-epi"><span class="cidx-n">المحاضرة 7</span><span class="cidx-t">Episiotomy</span><span class="cidx-m">4 أجزاء · 22 سلايد · 106 سؤال (منهم 40 صعب)</span></button><button type="button" class="cidx-c" data-goto="L-peri"><span class="cidx-n">المحاضرة 8</span><span class="cidx-t">Perineal care</span><span class="cidx-m">4 أجزاء · 18 سلايد · 78 سؤال (منهم 40 صعب)</span></button><button type="button" class="cidx-c" data-goto="L-post"><span class="cidx-n">المحاضرة 9</span><span class="cidx-t">Postpartum care &amp; PPH</span><span class="cidx-m">6 أجزاء · 47 سلايد · 129 سؤال (منهم 40 صعب)</span></button></div><h2 class="cidx-g">👪 تنظيم الأسرة</h2><div class="cidx"><button type="button" class="cidx-c" data-goto="L-fam"><span class="cidx-n">المحاضرة 10</span><span class="cidx-t">Family planning</span><span class="cidx-m">5 أجزاء · 32 سلايد · 106 سؤال (منهم 40 صعب)</span></button></div><h2 class="cidx-g">🚑 Critical</h2><div class="cidx"><button type="button" class="cidx-c" data-goto="L-gyn"><span class="cidx-n">المحاضرة 11</span><span class="cidx-t">🩺 Gynecological assessment</span><span class="cidx-m">5 أجزاء · 51 سلايد · 109 سؤال (منهم 40 صعب)</span></button><button type="button" class="cidx-c" data-goto="L-bio"><span class="cidx-n">المحاضرة 12</span><span class="cidx-t">🔬 Biopsy &amp; Pap smear</span><span class="cidx-m">4 أجزاء · 40 سلايد · 88 سؤال (منهم 40 صعب)</span></button><button type="button" class="cidx-c" data-goto="L-brst"><span class="cidx-n">المحاضرة 13</span><span class="cidx-t">🎗️ Breast examination</span><span class="cidx-m">6 أجزاء · 61 سلايد · 98 سؤال (منهم 40 صعب)</span></button><button type="button" class="cidx-c" data-goto="L-eclm"><span class="cidx-n">المحاضرة 14</span><span class="cidx-t">⚡ Edema, DTR &amp; MgSO4</span><span class="cidx-m">4 أجزاء · 37 سلايد · 94 سؤال (منهم 40 صعب)</span></button><button type="button" class="cidx-c" data-goto="L-vag"><span class="cidx-n">المحاضرة 15</span><span class="cidx-t">💊 Vaginal medication &amp; irrigation</span><span class="cidx-m">3 أجزاء · 34 سلايد · 79 سؤال (منهم 40 صعب)</span></button></div><h2 class="cidx-g">📝 امتحانات قديمة</h2><div class="cidx"><button type="button" class="cidx-c" data-goto="L-old"><span class="cidx-n">بنك الامتحانات</span><span class="cidx-t">امتحانات قديمة محلولة</span><span class="cidx-m">61 سؤال مقالي + بنك 58 أداة</span></button></div></section></main></section>
